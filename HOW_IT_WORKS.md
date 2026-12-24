@@ -16,3 +16,5 @@
 
 
 **Live data.** Revenue is the most recent full year (340 to 380 days) reported on a 10-K or 20-F, read from the SEC EDGAR company facts API. The app checks the common revenue tags and keeps the latest one. ASML's euro revenue is converted at the latest FRED dollar per euro rate. Trade figures are FRED series EXPCH and IMPCH, shown as 3 month averages. The change figure compares the latest 12 months with the 12 months before October 2022. China shares are not in the SEC's free data, so they stay as filed. Successful pulls are cached for a day; failures fall back to the saved figures.
+
+**Repeated companies.** A company listed twice, by the same ticker, or by the same name where the tickers agree or one is blank, is counted once in every total and simulation, and the table says which rows were left out.
