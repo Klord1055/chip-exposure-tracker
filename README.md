@@ -44,3 +44,7 @@ pytest -q
 ```
 
 Not investment advice. Built by Klord Fernandez Cayetano.
+
+## Tests and known-answer evals
+
+`python -m pytest -q` runs the unit tests, 12 hand-calculated eval cases with their controls, and 13 stress tests (random baskets, extreme loss rates, the same company added many times, hostile names, broken live filings, a 500 company simulation). See `evals/README.md` and `evals/FAILURE_LOG.md`.

@@ -42,7 +42,16 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     out = out.dropna(subset=["company", "annual_revenue_bn", "china_share", "segment"])
     out = out[out["company"].astype(str).str.strip() != ""]
     out = out[np.isfinite(out["annual_revenue_bn"]) & (out["annual_revenue_bn"] > 0) & out["china_share"].between(0, 1) & out["segment"].isin(SEGMENTS)]
-    return out.reset_index(drop=True)
+    out = out.reset_index(drop=True)
+    # The same company entered twice would count its China revenue twice in every total. Keep the first row.
+    name = out["company"].astype(str).str.strip().str.casefold()
+    dup = name.duplicated()
+    if "ticker" in out.columns:
+        tick = out["ticker"].where(out["ticker"].notna(), "").astype(str).str.strip().str.casefold()
+        dup |= tick.duplicated() & (tick != "")
+    kept = out[~dup].reset_index(drop=True)
+    kept.attrs["duplicates"] = out.loc[dup, "company"].astype(str).tolist()
+    return kept
 
 
 def breaking_point(df: pd.DataFrame, revenue_hit: float = 0.05) -> pd.DataFrame:
@@ -83,6 +92,8 @@ def scenario_impact(df: pd.DataFrame, scen: Scenario, margin: float = 0.45,
 def recovery_path(revenue_lost_bn: float, recapture: float, years: int = 3) -> list[float]:
     """Net revenue still lost each year as sales are redirected to other regions.
     Year 1 is the full loss; recapture ramps in a straight line to its full level by the last year."""
+    if years <= 1:
+        return [revenue_lost_bn]
     return [revenue_lost_bn * (1 - recapture * (y - 1) / (years - 1)) for y in range(1, years + 1)]
 
 

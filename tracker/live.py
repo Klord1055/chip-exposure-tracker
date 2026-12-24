@@ -32,10 +32,14 @@ def latest_annual_revenue(facts: dict) -> dict | None:
         for r in rows:
             if r.get("form") not in ANNUAL_FORMS or not r.get("start") or not r.get("end"):
                 continue
-            days = (date.fromisoformat(r["end"]) - date.fromisoformat(r["start"])).days
-            if not 340 <= days <= 380:
+            try:
+                days = (date.fromisoformat(r["end"]) - date.fromisoformat(r["start"])).days
+                value = float(r["val"])
+            except (TypeError, ValueError):
+                continue  # one malformed filing row should not hide the good ones
+            if not 340 <= days <= 380 or not value > 0 or value == float("inf"):
                 continue
-            cand = dict(value=float(r["val"]), unit=unit, end=r["end"], filed=r.get("filed", ""),
+            cand = dict(value=value, unit=unit, end=r["end"], filed=r.get("filed", ""),
                         form=r["form"], tag=tag)
             if best is None or (cand["end"], cand["filed"]) > (best["end"], best["filed"]):
                 best = cand

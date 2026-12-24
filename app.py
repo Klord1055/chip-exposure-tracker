@@ -9,11 +9,18 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+import importlib
+
+import tracker.export
+import tracker.live
+import tracker.model
+for _m in (tracker.model, tracker.live, tracker.export):
+    importlib.reload(_m)  # a hot redeploy keeps old modules in memory; load the current code
+from tracker.export import safe_csv
 from tracker.model import (POLICY_TIMELINE, SCENARIOS, SEGMENTS, Scenario, breaking_point, clean, exposure_table,
                            monte_carlo, recovery_path, scenario_impact, summary_stats)
 from tracker.live import (CIKS, FRED_SERIES, apply_live_revenue, fetch_ecb_fx, fetch_fred, fetch_sec_revenue,
                           load_snapshot, trade_change)
-import importlib
 import ui
 importlib.reload(ui)  # pick up ui.py changes on hot redeploy
 from ui import intro, note, GOLD, GREEN, NAVY, RED, setup, takeaway, wrap
@@ -193,9 +200,13 @@ with tabs[0]:
     if not edited.equals(st.session_state["companies"]):
         st.session_state["companies"] = edited
         st.rerun()
-    dropped = len(edited.dropna(how="all")) - len(df)
+    dups = df.attrs.get("duplicates", [])
+    dropped = len(edited.dropna(how="all")) - len(df) - len(dups)
     if dropped > 0:
         st.warning(f"{dropped} row{'s' if dropped > 1 else ''} left out: each row needs a name, segment, revenue above zero and a China share from 0 to 1.")
+    if dups:
+        st.warning(f"Counted once, not twice: {', '.join(dups)} appear{'s' if len(dups) == 1 else ''} more than once, "
+                   "so only the first row is used.")
     exp = exposure_table(df)
     a, b = st.columns(2)
     fig = px.bar(exp.sort_values("china_share"), x="china_share", y="company", orientation="h", color="tier",
@@ -270,7 +281,7 @@ with tabs[2]:
     st.dataframe(table.style.format({"China revenue ($bn)": "{:,.2f}", "Loss rate": "{:.0%}", "Revenue lost ($bn)": "{:,.2f}",
                                      "% of total revenue": "{:.1%}", "Op. profit lost ($bn)": "{:,.2f}", "Value at risk ($bn)": "{:,.1f}"}),
                  width=W, hide_index=True)
-    st.download_button("Download scenario results (CSV)", table.to_csv(index=False), f"export_control_{pick.replace(' ', '_')}.csv")
+    st.download_button("Download scenario results (CSV)", safe_csv(table), f"export_control_{pick.replace(' ', '_')}.csv")
 
     st.subheader("Recovery as sales are redirected")
     rows = [{"Year": f"Year {y}", "Company": r.company, "Net revenue lost ($bn)": v}
