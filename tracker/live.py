@@ -34,12 +34,12 @@ def latest_annual_revenue(facts: dict) -> dict | None:
                 continue
             try:
                 days = (date.fromisoformat(r["end"]) - date.fromisoformat(r["start"])).days
-                value = float(r["val"])
+                value = float(r.get("val"))
             except (TypeError, ValueError):
                 continue  # one malformed filing row should not hide the good ones
             if not 340 <= days <= 380 or not value > 0 or value == float("inf"):
                 continue
-            cand = dict(value=value, unit=unit, end=r["end"], filed=r.get("filed", ""),
+            cand = dict(value=value, unit=unit, end=r["end"], filed=r.get("filed") or "",
                         form=r["form"], tag=tag)
             if best is None or (cand["end"], cand["filed"]) > (best["end"], best["filed"]):
                 best = cand
@@ -70,6 +70,8 @@ def apply_live_revenue(companies: pd.DataFrame, live: dict, usd_per_eur: float |
             if not usd_per_eur:
                 continue
             value *= usd_per_eur
+        if round(value / 1e9, 2) <= 0:
+            continue  # too small to show in billions; keep the filed figure rather than drop the company
         out.at[i, "annual_revenue_bn"] = round(value / 1e9, 2)
         label = f"FY ended {pd.Timestamp(rev['end']):%b %Y}"
         if rev["unit"] == "EUR":

@@ -101,3 +101,22 @@ def test_big_basket_simulates_in_seconds():
 def test_simulation_repeats_exactly():
     s = SCENARIOS["Full decoupling"]
     assert np.array_equal(monte_carlo(DATA, s).to_numpy(), monte_carlo(DATA, s).to_numpy())
+
+
+def test_same_name_with_different_tickers_is_kept():
+    two = pd.DataFrame({"company": ["KLA", "KLA"], "ticker": ["KLAC", "KLAX"], "segment": ["Equipment", "Chip designer"],
+                        "annual_revenue_bn": [10.0, 5.0], "china_share": [.4, .2]})
+    assert len(clean(two)) == 2
+
+
+def test_filing_rows_missing_value_or_date_filed_are_skipped():
+    facts = {"facts": {"us-gaap": {"Revenues": {"units": {"USD": [
+        {"start": "2023-01-01", "end": "2023-12-31", "val": 12e9, "form": "10-K", "filed": "2024-02-01"},
+        {"start": "2024-01-01", "end": "2024-12-31", "form": "10-K", "filed": "2025-02-01"},
+        {"start": "2024-01-01", "end": "2024-12-31", "val": 13e9, "form": "10-K", "filed": None}]}}}}}
+    assert latest_annual_revenue(facts)["value"] == 13e9
+
+
+def test_tiny_live_revenue_keeps_the_filed_figure():
+    out = apply_live_revenue(DATA, {"NVDA": {"value": 3e6, "unit": "USD", "end": "2024-12-31", "filed": "x"}}, 1.08)
+    assert len(clean(out)) == len(DATA)

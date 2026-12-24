@@ -8,7 +8,7 @@ FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 def neutralise_formula(v):
     """A text cell a spreadsheet would run as a formula gets a leading apostrophe. Numbers stay numbers."""
-    if isinstance(v, str) and v.startswith(FORMULA_STARTS):
+    if isinstance(v, str) and v.lstrip(" ").startswith(FORMULA_STARTS):
         try:
             float(v.replace(",", "").replace("$", "").replace("%", ""))
             return v

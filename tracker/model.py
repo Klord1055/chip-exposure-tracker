@@ -44,11 +44,18 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     out = out[np.isfinite(out["annual_revenue_bn"]) & (out["annual_revenue_bn"] > 0) & out["china_share"].between(0, 1) & out["segment"].isin(SEGMENTS)]
     out = out.reset_index(drop=True)
     # The same company entered twice would count its China revenue twice in every total. Keep the first row.
-    name = out["company"].astype(str).str.strip().str.casefold()
-    dup = name.duplicated()
-    if "ticker" in out.columns:
-        tick = out["ticker"].where(out["ticker"].notna(), "").astype(str).str.strip().str.casefold()
-        dup |= tick.duplicated() & (tick != "")
+    # A repeat is the same ticker, or the same name where the tickers agree or one is blank.
+    names = out["company"].astype(str).str.strip().str.casefold().tolist()
+    ticks = (out["ticker"].where(out["ticker"].notna(), "").astype(str).str.strip().str.casefold().tolist()
+             if "ticker" in out.columns else [""] * len(out))
+    seen_ticks, seen_names, flags = set(), {}, []
+    for n, t in zip(names, ticks):
+        repeat = (t != "" and t in seen_ticks) or any(t == "" or u == "" or t == u for u in seen_names.get(n, []))
+        flags.append(repeat)
+        if not repeat:
+            seen_ticks.add(t) if t else None
+            seen_names.setdefault(n, []).append(t)
+    dup = pd.Series(flags, index=out.index, dtype=bool)
     kept = out[~dup].reset_index(drop=True)
     kept.attrs["duplicates"] = out.loc[dup, "company"].astype(str).tolist()
     return kept

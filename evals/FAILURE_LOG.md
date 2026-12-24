@@ -14,3 +14,12 @@ Each row is a failure the evals or stress tests caught in the code as it was on 
 Held without changes: 400 random baskets of 1 to 60 companies with tiny, huge and zero values; loss rates from 0.01% to 100%; 500 companies x 25,000 simulations in under a second; repeat simulations identical.
 
 Controls: swapped answers fail 12/12, every numeric answer nudged fails, 12/12 planted bugs caught.
+
+## Reviewer round
+
+| Finding | Fix | Test |
+|---|---|---|
+| F3 was only partly fixed: a filing row with no value or no filed date still broke the live pull | Those rows are skipped too | test_filing_rows_missing_value_or_date_filed_are_skipped |
+| Live revenue under $5M rounded to 0.0bn and dropped the company | Keeps the filed figure | test_tiny_live_revenue_keeps_the_filed_figure |
+| Two different companies sharing a name were merged | A name repeat counts only when the tickers agree or one is blank | test_same_name_with_different_tickers_is_kept |
+| A cell like " =cmd" slipped past the formula guard | Leading spaces ignored in the check | covered with the D&O fix |
