@@ -186,7 +186,7 @@ MUTANTS = {
     "simulation ignores company size": ('rev += r["annual_revenue_bn"] * share * draws', "rev += share * draws"),
     "duplicates counted again": ("kept = out[~dup].reset_index(drop=True)", "kept = out.reset_index(drop=True)"),
     "beta draws centre on one minus the rate": ("rng.beta(mean * k, (1 - mean) * k, n)", "rng.beta((1 - mean) * k, mean * k, n)"),
-    "LIVE euros not converted": ("value *= usd_per_eur", "value *= 1.0"),
+    "LIVE euros not converted": ("value *= float(usd_per_eur)", "value *= 1.0"),
     "LIVE picks the oldest year": ('> (best["end"], best["filed"])', '< (best["end"], best["filed"])'),
     "LIVE keeps quarter figures": ("if not 340 <= days <= 380", "if not 80 <= days <= 380"),
 }

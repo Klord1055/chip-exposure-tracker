@@ -22,7 +22,7 @@ I wrote a research paper, *Nvidia and the Financial Cost of U.S. China Chip Deco
 
 ## Data
 
-Live and free, with no API keys:
+Live and free, with no API keys. For optional SEC requests, set the server environment variable `SEC_USER_AGENT` to your organization name and a monitored contact email as required by EDGAR. Keep this value outside version control. Without a configured identity, the app skips SEC requests and uses saved filing figures. The other data sources are independent.
 
 - **Annual revenue:** pulled from each company's latest 10-K or 20-F through the SEC EDGAR company facts API. ASML reports in euros, so its revenue is converted at the latest Federal Reserve exchange rate.
 - **U.S. goods trade with China:** monthly exports (EXPCH) and imports (IMPCH) from FRED, the Federal Reserve Bank of St. Louis, based on Census data.

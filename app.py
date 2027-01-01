@@ -20,7 +20,7 @@ from tracker.export import safe_csv
 from tracker.model import (POLICY_TIMELINE, SCENARIOS, SEGMENTS, Scenario, breaking_point, clean, exposure_table,
                            monte_carlo, recovery_path, scenario_impact, summary_stats)
 from tracker.live import (CIKS, FRED_SERIES, apply_live_revenue, fetch_ecb_fx, fetch_fred, fetch_sec_revenue,
-                          load_snapshot, trade_change)
+                          load_snapshot, sec_user_agent, trade_change)
 import ui
 importlib.reload(ui)  # pick up ui.py changes on hot redeploy
 from ui import intro, note, GOLD, GREEN, NAVY, RED, setup, takeaway, wrap
@@ -71,7 +71,7 @@ def _try(fn, arg):
 
 def get_live() -> dict:
     """Free sources, cached for a day once they succeed. Anything that fails comes back as None."""
-    revenue = {t: _try(_sec, t) for t in CIKS}
+    revenue = {t: _try(_sec, t) for t in CIKS} if sec_user_agent() else {}
     fred = {s: _try(_fred, s) for s in FRED_SERIES}
     snap = load_snapshot(ROOT / "data" / "fred_snapshot.csv")
     trade_live = fred["EXPCH"] is not None
@@ -138,12 +138,18 @@ intro("How much revenue, operating profit and market value chip companies put at
            "U.S. China Chip Decoupling. Revenue comes from SEC filings and China shares from each company's geographic "
            "disclosure (see the Period columns); edit any of them.")
 if use_live:
-    n_ok = sum(1 for t in CIKS if live_rev.get(t))
+    applied = set(df.loc[df["revenue_period"].str.endswith(", live from SEC", na=False), "ticker"])
+    used = [r for ticker, r in live_rev.items() if ticker in applied]
+    n_ok = len(used)
     exp = live["fred"].get("EXPCH")
     parts = []
     if n_ok:
-        newest = max(r["filed"] for r in live_rev.values())
+        newest = html.escape(max(str(r.get("filed") or "unknown") for r in used))
         parts.append(f"annual revenue for <b>{n_ok} of {len(CIKS)}</b> companies is live from SEC filings (newest filed {newest})")
+    elif not sec_user_agent():
+        parts.append("using saved revenue because SEC_USER_AGENT is unset or invalid")
+    elif live_rev:
+        parts.append("no newer usable SEC figures were applied")
     if exp is not None:
         parts.append(f"U.S. China trade {'is live from' if live['trade_live'] else 'uses the saved copy of'} the Federal Reserve "
                      f"series, through <b>{exp['date'].iloc[-1]:%b %Y}</b>")
@@ -356,6 +362,8 @@ with tabs[5]:
         st.plotly_chart(tf, width=W, theme=None)
         ch = trade_change(exp_s) if exp_s is not None else None
         ci = trade_change(imp_s) if imp_s is not None else None
+        if ch is None or ci is None:
+            st.caption("A missing or repeated month prevents a complete annual comparison for one or both series.")
         c1, c2 = st.columns(2)
         if ch:
             c1.metric("Exports to China, last 12 months", f"${ch['now'] / 1000:,.0f}bn", f"{ch['change']:+.0%} vs the year before Oct 2022",
